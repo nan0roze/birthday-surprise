@@ -1,0 +1,639 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>رحلة إلى القمر 🌙</title>
+
+<style>
+* { box-sizing:border-box; }
+
+body {
+ margin:0;
+ overflow:hidden;
+ font-family:Tahoma, sans-serif;
+ background:#211824;
+ color:white;
+}
+
+#game {
+ position:relative;
+ width:100%;
+ height:100dvh;
+ overflow:hidden;
+ background:linear-gradient(#f4cbd7,#a77c91);
+}
+
+.scene {
+ position:absolute;
+ inset:0;
+ display:none;
+ overflow:hidden;
+}
+
+.scene.active { display:block; }
+
+/* الإضاءة والجو */
+
+.glow {
+ position:absolute;
+ width:250px;
+ height:250px;
+ border-radius:50%;
+ background:#ffe0e9;
+ filter:blur(85px);
+ opacity:.35;
+}
+
+#room {
+ background:linear-gradient(120deg,#f8dce1,#b88e9b);
+}
+
+.wall {
+ position:absolute;
+ inset:0 0 25% 0;
+ background:linear-gradient(130deg,#f9e3e3,#e8bdc9);
+}
+
+.floor {
+ position:absolute;
+ bottom:0;
+ width:100%;
+ height:27%;
+ background:linear-gradient(#bd929a,#916c78);
+}
+
+.window {
+ position:absolute;
+ top:12%;
+ left:9%;
+ width:29%;
+ height:29%;
+ border:8px solid #fff0ed;
+ border-radius:8px;
+ background:linear-gradient(#655a80,#d7a9c5);
+ box-shadow:0 0 35px #f8d4e3;
+}
+
+.window:before {
+ content:"";
+ position:absolute;
+ left:50%;
+ height:100%;
+ width:5px;
+ background:#fff0ed;
+}
+
+.window:after {
+ content:"";
+ position:absolute;
+ top:50%;
+ height:5px;
+ width:100%;
+ background:#fff0ed;
+}
+
+.door {
+ position:absolute;
+ right:9%;
+ bottom:25%;
+ width:23%;
+ height:58%;
+ border:7px solid #e9c1bb;
+ border-radius:5px 5px 0 0;
+ background:linear-gradient(90deg,#986e70,#bd8d86);
+ transform-origin:left;
+ transition:transform 1s;
+}
+
+.door.open {
+ transform:perspective(500px) rotateY(-65deg);
+}
+
+.knob {
+ position:absolute;
+ left:12%;
+ top:52%;
+ width:10px;
+ height:10px;
+ background:#f9e5bd;
+ border-radius:50%;
+}
+
+/* السماء */
+
+#outside {
+ background:linear-gradient(#211b3b,#49344e 65%,#bd879b);
+}
+
+.stars {
+ position:absolute;
+ inset:0;
+ background-image:
+ radial-gradient(2px 2px at 10% 15%,white 99%,transparent),
+ radial-gradient(2px 2px at 28% 35%,#fff3d9 99%,transparent),
+ radial-gradient(3px 3px at 50% 12%,white 99%,transparent),
+ radial-gradient(2px 2px at 75% 24%,white 99%,transparent),
+ radial-gradient(2px 2px at 88% 50%,white 99%,transparent),
+ radial-gradient(2px 2px at 60% 55%,white 99%,transparent),
+ radial-gradient(2px 2px at 18% 65%,white 99%,transparent),
+ radial-gradient(3px 3px at 42% 75%,white 99%,transparent);
+ background-size:100% 100%;
+}
+
+.moon {
+ position:absolute;
+ width:105px;
+ height:105px;
+ border-radius:50%;
+ top:13%;
+ left:56%;
+ background:radial-gradient(circle at 35% 35%,#fffbe7,#f6d8cf 65%,#d6b4bc);
+ box-shadow:0 0 35px #ffe5d9,0 0 90px #e9c5e6;
+ transition:all 2s;
+}
+
+.moon:after {
+ content:"";
+ position:absolute;
+ width:20px;
+ height:15px;
+ top:25%;
+ left:30%;
+ border-radius:50%;
+ background:#e6c9c3;
+ opacity:.5;
+ box-shadow:25px 35px #e6c9c3;
+}
+
+#stairs {
+ position:absolute;
+ bottom:0;
+ left:0;
+ width:100%;
+ height:30%;
+ background:repeating-linear-gradient(
+ 0deg,#a77c8e 0px,#a77c8e 17px,
+ #73546e 18px,#73546e 22px
+ );
+ clip-path:polygon(0 0,100% 45%,100% 100%,0 100%);
+}
+
+#sparkle {
+ position:absolute;
+ top:33%;
+ left:48%;
+ font-size:27px;
+ color:#fff6cb;
+ text-shadow:0 0 15px white,0 0 35px #ffe6a8;
+ animation:shine 1s infinite alternate;
+ display:none;
+}
+
+@keyframes shine {
+ from {opacity:.35;transform:scale(.7)}
+ to {opacity:1;transform:scale(1.5)}
+}
+
+/* الشخصية */
+
+#girl {
+ position:absolute;
+ bottom:24%;
+ left:12%;
+ width:105px;
+ height:210px;
+ z-index:5;
+ transition:left .35s,bottom .5s;
+}
+
+.head {
+ position:absolute;
+ top:10px;
+ left:29px;
+ width:65px;
+ height:75px;
+ border-radius:48% 48% 45% 45%;
+ background:#f4c6b3;
+ z-index:3;
+}
+
+.hair {
+ position:absolute;
+ top:0;
+ left:20px;
+ width:82px;
+ height:120px;
+ border-radius:48% 48% 35% 35%;
+ background:linear-gradient(90deg,#75442f,#b8794c,#79452e);
+ z-index:4;
+}
+
+.hair:after {
+ content:"";
+ position:absolute;
+ right:-5px;
+ top:58px;
+ width:25px;
+ height:95px;
+ border-radius:50%;
+ background:linear-gradient(90deg,#79452e,#b8794c);
+}
+
+.face {
+ position:absolute;
+ top:40px;
+ left:31px;
+ width:62px;
+ height:48px;
+ border-radius:45%;
+ background:#f4c6b3;
+ z-index:5;
+}
+
+.eye {
+ position:absolute;
+ top:25px;
+ width:6px;
+ height:9px;
+ border-radius:50%;
+ background:#49313a;
+}
+
+.eye.one {left:15px}
+.eye.two {right:15px}
+
+.blush {
+ position:absolute;
+ top:33px;
+ left:6px;
+ width:12px;
+ height:6px;
+ background:#ed9b9f;
+ border-radius:50%;
+ opacity:.7;
+}
+
+.ear {
+ position:absolute;
+ top:-16px;
+ width:28px;
+ height:35px;
+ background:#986045;
+ clip-path:polygon(50% 0,100% 100%,0 100%);
+ z-index:2;
+}
+
+.ear:after {
+ content:"";
+ position:absolute;
+ inset:8px 7px 3px;
+ background:#edb3b9;
+ clip-path:polygon(50% 0,100% 100%,0 100%);
+}
+
+.ear.left {left:24px;transform:rotate(-18deg)}
+.ear.right {right:0;transform:rotate(18deg)}
+
+.dress {
+ position:absolute;
+ top:84px;
+ left:20px;
+ width:90px;
+ height:115px;
+ z-index:3;
+ background:linear-gradient(90deg,#d991aa,#f4bfd0,#d990aa);
+ clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);
+}
+
+.dress:before {
+ content:"";
+ position:absolute;
+ top:0;
+ left:36px;
+ width:18px;
+ height:100%;
+ background:#f8d5df;
+ opacity:.5;
+}
+
+.tail {
+ position:absolute;
+ top:118px;
+ left:85px;
+ width:50px;
+ height:45px;
+ border:9px solid #a76d4c;
+ border-left:0;
+ border-radius:0 80% 80% 0;
+ transform:rotate(-15deg);
+ z-index:1;
+ animation:tailmove .7s infinite alternate;
+}
+
+@keyframes tailmove {
+ from {transform:rotate(-25deg)}
+ to {transform:rotate(20deg)}
+}
+
+#girl.walking .dress {
+ animation:walk .25s infinite alternate;
+}
+
+@keyframes walk {
+ from {transform:rotate(-3deg)}
+ to {transform:rotate(3deg)}
+}
+
+/* التعليمات */
+
+#instruction {
+ position:absolute;
+ top:5%;
+ left:50%;
+ transform:translateX(-50%);
+ width:88%;
+ text-align:center;
+ padding:14px;
+ border-radius:25px;
+ background:#fff0e7c9;
+ color:#704d5d;
+ font-size:15px;
+ box-shadow:0 4px 20px #24162930;
+ z-index:10;
+}
+
+#action {
+ position:absolute;
+ bottom:13%;
+ left:50%;
+ transform:translateX(-50%);
+ border:1px solid #fff4ed;
+ background:linear-gradient(120deg,#e7a8bb,#c77d9b);
+ color:white;
+ padding:13px 30px;
+ border-radius:30px;
+ font-size:16px;
+ display:none;
+ z-index:12;
+ box-shadow:0 5px 20px #30202b66;
+}
+
+.controls {
+ position:absolute;
+ bottom:3%;
+ width:100%;
+ display:flex;
+ justify-content:center;
+ gap:18px;
+ z-index:15;
+}
+
+.controls button {
+ width:58px;
+ height:48px;
+ border:1px solid #ffffff80;
+ border-radius:18px;
+ color:white;
+ background:#ffffff35;
+ font-size:23px;
+ backdrop-filter:blur(8px);
+}
+
+#message {
+ display:none;
+ position:absolute;
+ z-index:20;
+ inset:0;
+ background:#17152cdb;
+ align-items:center;
+ justify-content:center;
+ text-align:center;
+ padding:25px;
+}
+
+.message-card {
+ max-width:400px;
+ width:100%;
+ padding:30px 20px;
+ border:1px solid #f7d6df;
+ border-radius:25px;
+ background:linear-gradient(145deg,#493448,#241d35);
+ box-shadow:0 0 50px #f5c9e055;
+}
+
+.message-card h1 {
+ color:#ffcedd;
+ font-size:27px;
+}
+
+.message-card p {
+ color:#fff0ef;
+ line-height:2.1;
+ font-size:17px;
+}
+
+#sound {
+ position:absolute;
+ top:14px;
+ right:14px;
+ z-index:30;
+ border:0;
+ border-radius:20px;
+ padding:9px 14px;
+ color:#754b61;
+ background:#fff0e7d9;
+}
+</style>
+</head>
+
+<body>
+<div id="game">
+
+<div id="room" class="scene active">
+ <div class="wall"></div>
+ <div class="floor"></div>
+ <div class="window"></div>
+ <div class="door" id="door"><div class="knob"></div></div>
+ <div class="glow" style="top:20%;left:35%"></div>
+</div>
+
+<div id="outside" class="scene">
+ <div class="stars"></div>
+ <div class="moon" id="moon"></div>
+ <div id="stairs"></div>
+ <div id="sparkle">✦</div>
+</div>
+
+<div id="girl">
+ <div class="tail"></div>
+ <div class="hair"></div>
+ <div class="ear left"></div>
+ <div class="ear right"></div>
+ <div class="head"></div>
+ <div class="face">
+  <div class="eye one"></div>
+  <div class="eye two"></div>
+  <div class="blush"></div>
+ </div>
+ <div class="dress"></div>
+</div>
+
+<div id="instruction">🌸 ابدئي رحلتك... تحركي نحو الباب</div>
+<button id="action" onclick="interact()">افتحي الباب ♡</button>
+
+<button id="sound" onclick="toggleMusic()">♫ الموسيقى</button>
+<audio id="music" loop src="song.mp3"></audio>
+
+<div class="controls">
+ <button onclick="move(-1)">←</button>
+ <button onclick="move(1)">→</button>
+ <button onclick="moveDown()">↓</button>
+</div>
+
+<div id="message">
+ <div class="message-card">
+  <div style="font-size:40px">🌙♡</div>
+  <h1>إلى محمد...</h1>
+  <p>
+   كل عام وأنت بخير يا محمد،
+   يا أجمل شخص تستحق كل الأشياء الحلوة.
+   <br>
+   بتمنى تكون أيامك كلها فرح،
+   وتتحقق كل أمنياتك،
+   وتضل النجوم تنور دربك وين ما كنت.
+   <br>
+   <span style="color:#ffc8dc">عيد ميلاد سعيد ♡</span>
+  </p>
+  <div style="font-size:28px">✨🌸✨</div>
+ </div>
+</div>
+
+</div>
+
+<script>
+let stage = 0;
+let position = 12;
+let musicOn = false;
+
+const girl = document.getElementById("girl");
+const instruction = document.getElementById("instruction");
+const action = document.getElementById("action");
+const door = document.getElementById("door");
+const music = document.getElementById("music");
+
+function showScene(name) {
+ document.querySelectorAll(".scene").forEach(s=>s.classList.remove("active"));
+ document.getElementById(name).classList.add("active");
+}
+
+function updateGirl() {
+ girl.style.left = position + "%";
+}
+
+function move(direction) {
+ if(stage===0) {
+  position=Math.max(5,Math.min(73,position+direction*4));
+  updateGirl();
+  girl.classList.add("walking");
+  setTimeout(()=>girl.classList.remove("walking"),350);
+
+  if(position>=62) {
+   instruction.innerText="وصلتي للباب! افتحيه لتكملي رحلتك ♡";
+   action.style.display="block";
+  }
+ }
+
+ if(stage===2) {
+  position=Math.max(5,Math.min(85,position+direction*4));
+  updateGirl();
+  girl.classList.add("walking");
+  setTimeout(()=>girl.classList.remove("walking"),350);
+
+  if(position>=65) {
+   stage=3;
+   instruction.innerText="✨ انتظري... هل رأيتِ ذلك الضوء اللامع؟";
+   document.getElementById("sparkle").style.display="block";
+   action.innerText="اقتربي من الضوء ✦";
+   action.style.display="block";
+  }
+ }
+}
+
+function moveDown() {
+ if(stage===1) {
+  stage=2;
+  girl.style.bottom="8%";
+  instruction.innerText="انزلي الدرج بهدوء... السماء بانتظارك 🌙";
+  action.style.display="none";
+ }
+}
+
+function interact() {
+ if(stage===0) {
+  door.classList.add("open");
+  stage=1;
+  action.style.display="none";
+  showScene("outside");
+  position=12;
+  updateGirl();
+  girl.style.bottom="24%";
+  instruction.innerText="الباب انفتح! اطلعي وشوفي السماء ✨";
+  action.innerText="انزلي الدرج ↓";
+  action.style.display="block";
+ }
+ else if(stage===1) {
+  moveDown();
+  action.style.display="none";
+ }
+ else if(stage===3) {
+  stage=4;
+  instruction.innerText="وجدتِ منظار القمر! اضغطي عليه لتشاهدي السر 🔭";
+  action.innerText="استخدمي المنظار 🔭";
+ }
+ else if(stage===4) {
+  stage=5;
+  instruction.innerText="انظري إلى القمر... هناك شيء ينتظرك 💗";
+  action.style.display="none";
+
+  const moon=document.getElementById("moon");
+  moon.style.width="270px";
+  moon.style.height="270px";
+  moon.style.top="18%";
+  moon.style.left="calc(50% - 135px)";
+  moon.style.boxShadow="0 0 80px #fff0d9,0 0 150px #f9cde9";
+
+  setTimeout(()=>{
+   document.getElementById("message").style.display="flex";
+   instruction.innerText="وصلتي إلى مفاجأتك يا محمد 🌙";
+  },2200);
+ }
+}
+
+function toggleMusic() {
+ if(!musicOn) {
+  music.play().then(()=>{
+   musicOn=true;
+   document.getElementById("sound").innerText="♫ الموسيقى تعمل";
+  }).catch(()=>alert("أضيفي ملف song.mp3 إلى المشروع أولا"));
+ } else {
+  music.pause();
+  musicOn=false;
+  document.getElementById("sound").innerText="♫ الموسيقى";
+ }
+}
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowRight" || e.key==="d") move(1);
+ if(e.key==="ArrowLeft" || e.key==="a") move(-1);
+ if(e.key==="ArrowDown" || e.key==="s") moveDown();
+ if(e.key==="Enter" || e.key===" ") interact();
+});
+
+action.addEventListener("click",()=>{
+ if(stage===3 || stage===4) interact();
+});
+</script>
+</body>
+</html>
